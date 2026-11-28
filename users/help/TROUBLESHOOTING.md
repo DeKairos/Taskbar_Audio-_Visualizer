@@ -55,10 +55,11 @@ For more detail, start the app with the environment variable
 
 ## Song-card buttons do not respond
 
-Use 1.4.3 or newer and close older test copies first. Buttons control the player
-shown on the card; a player may support play/pause without supporting previous
-or next. The current release sends commands directly to that media session, so
-clicking the taskbar first is unnecessary.
+Use 1.4.4 or newer and close older test copies first. In earlier versions the
+buttons disappeared after any settings change until the app was restarted.
+Buttons control the player shown on the card; a player may support play/pause
+without supporting previous or next. The current release sends commands directly
+to that media session, so clicking the taskbar first is unnecessary.
 
 ## Bars change width or spacing during playback
 

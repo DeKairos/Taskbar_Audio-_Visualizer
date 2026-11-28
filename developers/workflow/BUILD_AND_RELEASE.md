@@ -29,7 +29,7 @@ winget install --id JRSoftware.InnoSetup -e --accept-package-agreements --accept
 ## Build App Bundle
 
 ```powershell
-.\build_release.ps1 -Version 1.4.3
+.\build_release.ps1 -Version 1.4.4
 ```
 
 For a local rebuild using an already validated environment, add
@@ -45,18 +45,18 @@ Expected output:
 ## Build App Bundle And Installer
 
 ```powershell
-.\package_release.ps1 -Version 1.4.3
+.\package_release.ps1 -Version 1.4.4
 ```
 
 Expected outputs:
 
 - `dist/AudioVisualizer`
-- `dist/AudioVisualizer-Setup-1.4.3.exe`
+- `dist/AudioVisualizer-Setup-1.4.4.exe`
 
-Current release target: **1.4.3**. The build verifies version, resources and runtime imports:
+Current release target: **1.4.4**. The build verifies version, resources and runtime imports:
 
 - `dist/AudioVisualizer` created successfully
-- `dist/AudioVisualizer-Setup-1.4.3.exe` created successfully
+- `dist/AudioVisualizer-Setup-1.4.4.exe` created successfully
 
 ## GitHub Tag Release Outputs
 
@@ -76,7 +76,7 @@ Release workflow behavior:
 ## Create Tag
 
 ```powershell
-.\create_semver_tag.ps1 -Version 1.4.3
+.\create_semver_tag.ps1 -Version 1.4.4
 ```
 
 ## Quick Validation Before Release
@@ -107,14 +107,14 @@ Use this before uploading a release for other users:
 Remove-Item .\build -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item .\dist -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item .\AudioVisualizer.spec -Force -ErrorAction SilentlyContinue
-.\package_release.ps1 -Version 1.4.3
+.\package_release.ps1 -Version 1.4.4
 ```
 
 - If it still fails, pin PyInstaller and retry:
 
 ```powershell
 .\venv_win\Scripts\python.exe -m pip install "pyinstaller==6.16.0" "pyinstaller-hooks-contrib<2026"
-.\package_release.ps1 -Version 1.4.3
+.\package_release.ps1 -Version 1.4.4
 ```
 
 
