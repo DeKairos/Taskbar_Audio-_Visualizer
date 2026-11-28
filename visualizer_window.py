@@ -1770,7 +1770,15 @@ class VisualizerWindow(QWidget):
         # Update media button usage / geometry when config changes
         try:
             mcfg = cfg.get("media_controls", {}) or {}
-            self._use_widget_buttons = bool(mcfg.get("use_widgets", True))
+            # Widget controls are only usable when this window supports them and
+            # created them at startup (the native taskbar surface does neither).
+            # Otherwise the card must keep painting its own buttons, or they
+            # vanish after the first settings change.
+            self._use_widget_buttons = (
+                bool(mcfg.get("use_widgets", True))
+                and getattr(self, "_supports_widget_controls", True)
+                and bool(getattr(self, "_media_buttons", None))
+            )
             if getattr(self, "_media_buttons", None):
                 # recompute sizes and positions
                 self._update_media_buttons_geometry()
