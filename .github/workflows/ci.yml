@@ -9,23 +9,24 @@ on:
 jobs:
   test:
     runs-on: windows-latest
-    strategy:
-      matrix:
-        python-version: ['3.11', '3.12']
 
     steps:
     - uses: actions/checkout@v4
 
-    - name: Set up Python ${{ matrix.python-version }}
+    # .python-version is shared with the release workflow, so CI tests the
+    # same interpreter that the published builds ship with.
+    - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: ${{ matrix.python-version }}
+        python-version-file: .python-version
+        cache: pip
+        cache-dependency-path: requirements*.txt
 
-    - name: Install dependencies
+    - name: Install pinned dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install pytest
+        pip install -r requirements-dev.txt
+        pip check
 
     - name: Run tests
       run: python -m pytest tests/ -v --tb=short

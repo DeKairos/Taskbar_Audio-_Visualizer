@@ -1,9 +1,13 @@
+import logging
 import sys
 from pathlib import Path
 from PyQt6.QtWidgets import QApplication
-from PyQt6.QtCore import QTimer, QLockFile, QStandardPaths, qInstallMessageHandler
+from PyQt6.QtCore import QTimer, QLockFile, QStandardPaths
 from app_resources import get_app_icon, get_resource_path
 from modes import load_builtin_modes
+import app_logging
+
+logger = logging.getLogger(__name__)
 
 
 _instance_lock = None
@@ -60,6 +64,10 @@ def main():
         )
         return 0 if ok else 1
 
+    app_logging.setup_logging()
+    from update_checker import get_current_version
+    app_logging.log_startup_banner(get_current_version())
+
     import comtypes
     comtypes.CoInitialize()
     from audio_capture import AudioCaptureThread
@@ -71,31 +79,10 @@ def main():
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
 
-    # Install a Qt message handler to filter out noisy platform log messages
-    # like "UpdateLayeredWindowIndirect failed ..." which are benign in
-    # some Qt/Windows configurations but spam stderr repeatedly.
-    try:
-        _old_qt_handler = None
-
-        def _qt_log_handler(msg_type, context, message):
-            try:
-                if isinstance(message, str) and "UpdateLayeredWindowIndirect failed" in message:
-                    return
-            except Exception:
-                pass
-            try:
-                if _old_qt_handler:
-                    _old_qt_handler(msg_type, context, message)
-                else:
-                    sys.stderr.write(str(message) + "\n")
-            except Exception:
-                pass
-
-        _old_qt_handler = qInstallMessageHandler(_qt_log_handler)
-    except Exception:
-        pass
+    app_logging.install_qt_message_handler()
 
     if not _acquire_single_instance_lock():
+        logger.info("Another instance is already running; exiting")
         return 0
 
     app_icon = get_app_icon()
@@ -107,16 +94,13 @@ def main():
     try:
         load_builtin_modes()
     except Exception:
-        pass
+        logger.exception("Failed to load built-in visualizer modes")
 
     visualizer = TaskbarVisualizerWindow(config)
 
     audio_thread = AudioCaptureThread(config)
     audio_thread.fft_data_ready.connect(visualizer.update_fft)
     audio_thread.start()
-
-    # Volume scroll hook intentionally disabled.
-    visualizer.volume_scroller = None
 
     # Start media monitor (album art dominant color extraction)
     media_monitor = MediaMonitor(poll_interval=2.0)
@@ -133,7 +117,9 @@ def main():
     # Position on taskbar after event loop starts
     QTimer.singleShot(300, visualizer.position_on_taskbar)
 
-    return app.exec()
+    exit_code = app.exec()
+    logger.info("Exiting with code %s", exit_code)
+    return exit_code
 
 
 if __name__ == '__main__':

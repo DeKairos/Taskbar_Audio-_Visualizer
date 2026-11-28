@@ -4,6 +4,7 @@ update_checker.py - Lightweight app update checks via GitHub Releases API.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import subprocess
@@ -12,6 +13,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from app_logging import log_once
+
+logger = logging.getLogger(__name__)
 
 
 GITHUB_OWNER = "DeKairos"
@@ -92,7 +96,7 @@ def get_current_version() -> str:
                 if version:
                     return version
         except Exception:
-            pass
+            log_once(logger, "Ignored error in update_checker.get_current_version")
 
     env_version = os.getenv("AUDIO_VISUALIZER_VERSION", "").strip()
     if _is_valid_semver(env_version):

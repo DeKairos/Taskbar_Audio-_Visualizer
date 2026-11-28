@@ -7,6 +7,7 @@ Uses Windows.Media.Control (WinRT via winsdk) to fetch:
 
 Runs a lightweight polling loop on a background thread.
 """
+import logging
 import asyncio
 import threading
 import time
@@ -14,6 +15,8 @@ import traceback
 import ctypes
 import queue
 from color_themes import artwork_accent
+
+logger = logging.getLogger(__name__)
 
 try:
     from winsdk.windows.media.control import (
@@ -72,7 +75,7 @@ class MediaMonitor:
 
     def start(self):
         if not HAS_WINSDK:
-            print("[MediaMonitor] winsdk not available — skipping.")
+            logger.warning("winsdk not available — skipping.")
             return
         if self._thread and self._thread.is_alive():
             return
@@ -86,7 +89,7 @@ class MediaMonitor:
         self._running = True
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
-        print("[MediaMonitor] started.")
+        logger.info("started.")
 
     def stop(self):
         self._running = False
@@ -117,9 +120,9 @@ class MediaMonitor:
             action, source_app_id = command
             try:
                 accepted = asyncio.run(asyncio.wait_for(self._control_session(action, source_app_id), 3.0))
-                print(f"[MediaMonitor] session control {action}: {'accepted' if accepted else 'unavailable'}")
+                logger.debug(f"session control {action}: {'accepted' if accepted else 'unavailable'}")
             except Exception as exc:
-                print(f"[MediaMonitor] session control {action} failed: {exc}")
+                logger.warning(f"session control {action} failed: {exc}", exc_info=True)
 
     async def _poll_once(self):
         manager = await SessionManager.request_async()
@@ -218,7 +221,7 @@ class MediaMonitor:
             # key up
             ctypes.windll.user32.keybd_event(vk, 0, 2, 0)
         except Exception:
-            print(f"[MediaMonitor] failed to send media key 0x{vk:02X}")
+            logger.warning(f"failed to send media key 0x{vk:02X}")
 
     def play(self):
         """Request playback on the displayed media session."""

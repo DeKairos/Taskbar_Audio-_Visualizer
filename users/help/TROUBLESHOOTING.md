@@ -45,6 +45,13 @@ Share these details with the developer who provided the build:
 - What you expected to happen
 - What actually happened
 - Whether the issue occurs every time
+- The log files: right-click the tray icon, choose **Open logs folder**, and
+  attach `app.log` (and `crash.log` if it is not empty). The folder is
+  `%LOCALAPPDATA%\AudioVisualizer\logs`, so you can also paste that into
+  File Explorer if the tray icon is missing.
+
+For more detail, start the app with the environment variable
+`AUDIO_VISUALIZER_LOG_LEVEL=DEBUG` set, reproduce the problem, then send the log.
 
 ## Song-card buttons do not respond
 

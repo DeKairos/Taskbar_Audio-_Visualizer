@@ -67,7 +67,7 @@ Preferences are stored in `%USERPROFILE%\.audio_visualizer.json`.
 
 ```powershell
 py -3.10 -m venv .\venv_win
-.\venv_win\Scripts\python.exe -m pip install -r requirements.txt pytest
+.\venv_win\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\venv_win\Scripts\python.exe main.py
 ```
 

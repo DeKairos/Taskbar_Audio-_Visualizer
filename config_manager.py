@@ -1,13 +1,18 @@
 """
 config_manager.py — Persists settings to JSON, manages Windows startup registry.
 """
+import logging
 import json
 import math
 import os
 import sys
+import tempfile
+import time
 import winreg
 from copy import deepcopy
 from modes import load_builtin_modes, get_mode
+
+logger = logging.getLogger(__name__)
 
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".audio_visualizer.json")
 APP_NAME = "AudioVisualizer"
@@ -163,13 +168,9 @@ def normalize_config(cfg: dict) -> dict:
 def load_config() -> dict:
     # Deep-copy nested defaults so callers cannot mutate shared application state.
     cfg = deepcopy(DEFAULTS)
-    if os.path.exists(CONFIG_PATH):
-        try:
-            with open(CONFIG_PATH, "r") as f:
-                saved = json.load(f)
-            cfg.update(saved)
-        except Exception:
-            pass
+    saved = _read_saved_config()
+    if saved:
+        cfg.update(saved)
 
     # Migrate legacy settings to current schema.
     cfg.pop("visual_preset", None)
@@ -185,12 +186,71 @@ def load_config() -> dict:
     return cfg
 
 
-def save_config(cfg: dict):
+def _read_saved_config() -> dict | None:
+    """Return the saved settings, or None when there are none to use.
+
+    A file that cannot be parsed is renamed rather than silently ignored, so the
+    next save does not destroy the only copy of the user's settings.
+    """
     try:
-        with open(CONFIG_PATH, "w") as f:
+        with open(CONFIG_PATH, "r", encoding="utf-8-sig") as f:
+            saved = json.load(f)
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        # Possibly a transient lock (antivirus, sync client); leave the file alone.
+        logger.warning(f"Could not read settings: {e}")
+        return None
+    except ValueError as e:
+        _preserve_corrupt_config(f"invalid JSON ({e})")
+        return None
+    if not isinstance(saved, dict):
+        _preserve_corrupt_config(f"expected an object, got {type(saved).__name__}")
+        return None
+    return saved
+
+
+def _preserve_corrupt_config(reason: str):
+    backup = f"{CONFIG_PATH}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        os.replace(CONFIG_PATH, backup)
+        logger.error(f"Settings file was unreadable ({reason}); moved to {backup}")
+    except OSError as e:
+        logger.error(f"Settings file was unreadable ({reason}) and could not be moved: {e}")
+
+
+def save_config(cfg: dict):
+    """Write settings atomically: a crash mid-save leaves the previous file intact."""
+    directory = os.path.dirname(CONFIG_PATH) or "."
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=directory, prefix=".audio_visualizer.",
+            suffix=".tmp", delete=False,
+        ) as f:
+            tmp_path = f.name
             json.dump(cfg, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        # Windows refuses the rename while another process (often antivirus or a
+        # sync client) briefly holds the target open, so retry a few times.
+        for attempt in range(5):
+            try:
+                os.replace(tmp_path, CONFIG_PATH)
+                tmp_path = None
+                return
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
     except Exception as e:
-        print(f"[Config] Failed to save: {e}")
+        logger.error(f"Failed to save: {e}", exc_info=True)
+    finally:
+        if tmp_path:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
 
 
 def set_startup(enable: bool):
@@ -206,16 +266,16 @@ def set_startup(enable: bool):
                 script = os.path.abspath(os.path.join(os.path.dirname(__file__), "main.py"))
                 command = f'"{exe}" "{script}"'
             winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, command)
-            print("[Config] Added to Windows startup")
+            logger.info("Added to Windows startup")
         else:
             try:
                 winreg.DeleteValue(key, APP_NAME)
-                print("[Config] Removed from Windows startup")
+                logger.info("Removed from Windows startup")
             except FileNotFoundError:
                 pass
         winreg.CloseKey(key)
     except Exception as e:
-        print(f"[Config] Startup registry error: {e}")
+        logger.error(f"Startup registry error: {e}", exc_info=True)
 
 
 def is_startup_enabled() -> bool:

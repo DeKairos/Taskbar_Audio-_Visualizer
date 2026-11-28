@@ -4,6 +4,7 @@ ui/settings_window.py — Fluent 2-style settings window for the Audio Visualize
 Replaces the tray-menu-only configuration with a proper windowed settings UI.
 Sidebar navigation: General | Visualizer | Themes | Audio | Media | About
 """
+import logging
 import sys
 import time
 from PyQt6.QtWidgets import (
@@ -21,6 +22,9 @@ from ui.fluent_theme import (
 )
 from color_themes import THEMES, THEME_NAMES, THEME_DISPLAY
 from update_checker import get_current_version
+from app_logging import log_once
+
+logger = logging.getLogger(__name__)
 
 
 # ─── Typography tokens for secondary/value text ────────────────────
@@ -375,7 +379,7 @@ class _GeneralPage(QWidget):
             if len(monitors) > 1:
                 monitor_items = [f"Monitor {i+1}" for i in range(len(monitors))]
         except Exception:
-            pass
+            log_once(logger, "Ignored error in settings_window.__init__")
 
         current_monitor = cfg.get("visualizer_monitor", 0)
         current_monitor_text = monitor_items[0] if current_monitor == 0 else f"Monitor {current_monitor+1}" if current_monitor < len(monitor_items) else monitor_items[0]

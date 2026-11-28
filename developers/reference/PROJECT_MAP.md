@@ -11,8 +11,6 @@
 - tray_manager.py
 - config_manager.py
 - color_themes.py
-- input_hooks.py
-- volume_control.py
 - update_checker.py
 
 Purpose: runtime capture, rendering, theme selection, tray controls, and update checks.

@@ -110,8 +110,7 @@ $pyInstallerArgs = @(
     "--add-data", "assets\app_icon.ico;assets",
     "--add-data", "tools\update_helper.ps1;tools",
     "--collect-all", "winsdk",
-    "--hidden-import", "comtypes.stream",
-    "--hidden-import", "pycaw.pycaw"
+    "--hidden-import", "comtypes.stream"
 )
 
 # Qt uses Windows ICU's unversioned exports. Tools on PATH (such as Poppler)

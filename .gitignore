@@ -28,3 +28,6 @@ Desktop.ini
 
 # Local config
 .audio_visualizer.json
+
+# Editor extensions
+.cph/
