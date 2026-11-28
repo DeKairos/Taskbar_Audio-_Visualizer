@@ -5,7 +5,7 @@
 ### Prerequisites
 
 - Windows 10 or later
-- Python 3.10+
+- Python 3.10 (the version in `.python-version`, used by CI and release builds)
 - Create a virtual environment in `venv_win/` as shown below.
 
 ### First-Time Setup
@@ -13,9 +13,9 @@
 From the project directory, create the environment and install dependencies:
 
 ```powershell
-python -m venv venv_win
+py -3.10 -m venv venv_win
 .\venv_win\Scripts\Activate.ps1
-pip install -r requirements.txt pytest
+pip install -r requirements-dev.txt
 ```
 
 ## Running the Application

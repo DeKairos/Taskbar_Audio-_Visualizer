@@ -178,3 +178,23 @@ buttons; the background poller only reveals the card.
 Tests cover stable bar geometry, compact control bounds, native DPI mapping,
 single-dispatch clicks, shell recovery and ordered media-session commands. See
 [PREPUSH_VALIDATION.md](PREPUSH_VALIDATION.md) for release evidence and limits.
+
+## Dependency pins
+
+`requirements.txt` pins every runtime package, including indirect ones, to an
+exact version, and `requirements-dev.txt` adds the pinned test tools. CI and the
+release workflow both read the Python version from `.python-version`, so tests
+run on the same interpreter that the published builds ship with.
+`tests/test_dependency_pins.py` fails if a line is left unpinned or a workflow
+hardcodes a Python version.
+
+To upgrade a dependency:
+
+1. Change its pin (and any indirect pins it needs) in `requirements.txt`.
+2. Reinstall: `.\venv_win\Scripts\python.exe -m pip install -r requirements-dev.txt`,
+   then `.\venv_win\Scripts\python.exe -m pip check`.
+3. Run the tests and `.\package_release.ps1`, and launch the packaged app.
+4. Commit the requirement change on its own so it is easy to revert.
+
+To move to a newer Python, change `.python-version` and the `py -3.x` commands
+in these docs in the same commit.

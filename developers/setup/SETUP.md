@@ -3,7 +3,7 @@
 ## Requirements
 
 - Windows 10 or newer
-- Python 3.10+
+- Python 3.10 (the version in `.python-version`, used by CI and release builds)
 - PowerShell
 
 ## Initial Setup
@@ -12,7 +12,7 @@ From project root:
 
 ```powershell
 .\venv_win\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python main.py
 ```
 
@@ -40,4 +40,4 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 python -m pip install --upgrade pip
 ```
 
-- If audio capture dependencies fail, ensure you are on Windows and using Python 3.10+.
+- If audio capture dependencies fail, ensure you are on Windows and using Python 3.10.

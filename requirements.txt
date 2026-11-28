@@ -1,6 +1,18 @@
-PyQt6
-numpy
-soundcard
-comtypes
-winsdk
-Pillow
+# Runtime dependencies, pinned to the versions shipped in the last release.
+# Every package the app needs at runtime is listed, including indirect ones, so
+# release builds are reproducible. Upgrade deliberately: change a pin, run the
+# tests and package_release.ps1, then commit.
+#
+# Direct dependencies
+PyQt6==6.10.2
+numpy==2.2.6
+SoundCard==0.4.5
+comtypes==1.4.16
+winsdk==1.0.0b10
+pillow==12.1.1
+#
+# Indirect dependencies
+PyQt6-Qt6==6.10.2       # PyQt6
+PyQt6-sip==13.11.1      # PyQt6
+cffi==2.0.0             # SoundCard
+pycparser==3.0          # cffi
