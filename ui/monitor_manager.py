@@ -5,10 +5,13 @@ Detects all available monitors and provides positioning helpers.
 Allows the visualizer to be placed on any monitor.
 Uses Win32 APPBARDATA for accurate taskbar geometry and edge detection.
 """
+import logging
 import ctypes
 import ctypes.wintypes
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import QRect, QPoint
+
+logger = logging.getLogger(__name__)
 
 
 ABM_GETSTATE = 0x00000004
@@ -109,7 +112,7 @@ class MonitorManager:
         """
         mon = self.get_monitor(monitor_index)
         if not mon:
-            print("[MonitorManager] No monitor found, using fallback")
+            logger.warning("No monitor found, using fallback")
             return self._fallback_taskbar_info(monitor_index)
 
         screen_geo = mon["geometry"]
@@ -213,7 +216,7 @@ class MonitorManager:
         """
         info = self.get_taskbar_info(monitor_index)
         if not info:
-            print("[MonitorManager] No taskbar info for empty space detection")
+            logger.warning("No taskbar info for empty space detection")
             return {"width": 0, "x": 0, "edge": ABE_BOTTOM, "available": False}
 
         taskbar_rect = info["rect"]
@@ -328,7 +331,7 @@ class MonitorManager:
         """
         info = self.get_taskbar_info(monitor_index)
         if not info:
-            print("[MonitorManager] No taskbar info, using safe default")
+            logger.warning("No taskbar info, using safe default")
             return self._safe_position(0, 0, 800, vis_height, monitor_index)
 
         taskbar = info["rect"]
@@ -394,7 +397,7 @@ class MonitorManager:
         else:
             pos = self._verify_bounds_vertical(pos, taskbar)
 
-        print(f"[MonitorManager] Final position: {pos}")
+        logger.debug(f"Final position: {pos}")
         return pos
 
     def _get_position_for_alignment(self, taskbar: QRect, vis_w: int, vis_h: int, alignment: str, edge: int) -> tuple:

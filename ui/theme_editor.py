@@ -4,6 +4,7 @@ ui/theme_editor.py — Custom theme creator for the Audio Visualizer.
 Allows users to create, save, and manage custom color themes.
 Provides a visual color picker with live preview.
 """
+import logging
 import json
 import os
 from PyQt6.QtWidgets import (
@@ -17,6 +18,9 @@ from ui.fluent_theme import (
     RADIUS_CARD, RADIUS_MEDIUM, SPACE_SM, SPACE_MD, FONT_FAMILY,
     lerp_color, rgb_to_hex, hex_to_rgb,
 )
+from app_logging import log_once
+
+logger = logging.getLogger(__name__)
 
 
 THEMES_DIR = os.path.join(os.path.expanduser("~"), ".audio_visualizer_themes")
@@ -321,7 +325,7 @@ class ThemeEditor(QWidget):
                 item.setData(Qt.ItemDataRole.UserRole, name)
                 self._theme_list.addItem(item)
         except Exception:
-            pass
+            log_once(logger, "Ignored error in theme_editor._load_saved_themes")
 
     def _delete_theme(self):
         item = self._theme_list.currentItem()

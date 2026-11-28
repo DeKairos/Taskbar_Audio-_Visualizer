@@ -1,4 +1,5 @@
 """Native taskbar surface with off-screen Qt drawing and native button input."""
+import logging
 import ctypes as c
 from ctypes import wintypes as w
 import os
@@ -6,6 +7,8 @@ from PyQt6.QtCore import Qt, QTimer, QPoint
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QApplication
 from visualizer_window import VisualizerWindow
+
+logger = logging.getLogger(__name__)
 
 u = c.WinDLL('user32', use_last_error=True)
 g = c.WinDLL('gdi32', use_last_error=True)
@@ -306,6 +309,7 @@ class TaskbarVisualizerWindow(VisualizerWindow):
         except OSError as exc:
             if not u.IsWindow(self.surface.hwnd):
                 return  # The reposition timer recovers after Explorer restarts.
+            logger.error("Native taskbar surface failed; exiting with code 2", exc_info=True)
             print('SURFACE_ERROR', str(exc), flush=True)
             QApplication.exit(2)
 

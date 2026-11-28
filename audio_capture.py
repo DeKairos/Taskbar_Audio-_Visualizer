@@ -1,3 +1,4 @@
+import logging
 import ctypes
 import warnings
 import time
@@ -5,6 +6,8 @@ import numpy as np
 import soundcard as sc
 from PyQt6.QtCore import QThread, pyqtSignal
 from core.spectrum import SpectrumAnalyzer
+
+logger = logging.getLogger(__name__)
 
 # Suppress the SoundcardRuntimeWarning for data discontinuity (cosmetic warning only)
 warnings.filterwarnings("ignore", category=RuntimeWarning)
@@ -38,17 +41,17 @@ class AudioCaptureThread(QThread):
             # First pass: match default speaker by name (case-insensitive partial match)
             for mic in loopback_mics:
                 if mic.isloopback and default_speaker.name.lower() in mic.name.lower():
-                    print(f"[AudioCapture] Using loopback for: {mic.name}")
+                    logger.info(f"Using loopback for: {mic.name}")
                     return mic
 
             # Second pass: just pick any loopback device
             for mic in loopback_mics:
                 if mic.isloopback:
-                    print(f"[AudioCapture] Fallback loopback device: {mic.name}")
+                    logger.warning(f"Fallback loopback device: {mic.name}")
                     return mic
 
         except Exception as e:
-            print(f"[AudioCapture] Error finding loopback device: {e}")
+            logger.warning(f"Error finding loopback device: {e}", exc_info=True)
 
         return None
 
@@ -57,16 +60,16 @@ class AudioCaptureThread(QThread):
         try:
             default_mic = sc.default_microphone()
             if default_mic:
-                print(f"[AudioCapture] Using microphone: {default_mic.name}")
+                logger.info(f"Using microphone: {default_mic.name}")
                 return default_mic
 
             # Fallback: find any non-loopback mic
             for mic in sc.all_microphones(include_loopback=True):
                 if not mic.isloopback:
-                    print(f"[AudioCapture] Fallback microphone: {mic.name}")
+                    logger.warning(f"Fallback microphone: {mic.name}")
                     return mic
         except Exception as e:
-            print(f"[AudioCapture] Error finding microphone: {e}")
+            logger.warning(f"Error finding microphone: {e}", exc_info=True)
         return None
 
     def _current_default_speaker_name(self):
@@ -91,12 +94,12 @@ class AudioCaptureThread(QThread):
             while self._running:
                 loopback_mic = self._find_loopback_device()
                 if loopback_mic is None:
-                    print("[AudioCapture] No loopback device found. Retrying...")
+                    logger.warning("No loopback device found. Retrying...")
                     time.sleep(1.0)
                     continue
 
                 device_name = (getattr(loopback_mic, "name", "") or "").strip()
-                print(f"[AudioCapture] Recorder open on: {device_name}")
+                logger.info(f"Recorder open on: {device_name}")
                 default_name_at_open = self._current_default_speaker_name()
                 next_device_check = time.monotonic() + 1.0
 
@@ -123,7 +126,7 @@ class AudioCaptureThread(QThread):
                                     raise RuntimeError("Default audio device changed")
 
                 except Exception as e:
-                    print(f"[AudioCapture] Error during recording: {e}")
+                    logger.warning(f"Error during recording: {e}")
                     # Device unplug/restart can throw transient HRESULT failures.
                     # Sleep briefly, then re-detect and reconnect to current default.
                     time.sleep(0.8)

@@ -1,6 +1,7 @@
 """
 tray_manager.py — System tray icon with controls for the visualizer.
 """
+import logging
 import os
 import time
 import json
@@ -16,6 +17,9 @@ from update_checker import check_for_updates
 from app_resources import get_app_icon
 from app_updater import installation_kind, select_update_asset, stage_update, launch_update, load_pending_update, RESULT_PATH
 from audio_capture import AudioCaptureThread
+from app_logging import open_log_folder
+
+logger = logging.getLogger(__name__)
 
 
 class _UpdateWorker(QObject):
@@ -107,6 +111,10 @@ class TrayManager(QSystemTrayIcon):
         self.check_updates_action.triggered.connect(self._on_update_action)
         menu.addAction(self.check_updates_action)
 
+        logs_action = QAction("Open logs folder", menu)
+        logs_action.triggered.connect(open_log_folder)
+        menu.addAction(logs_action)
+
         menu.addSeparator()
 
         quit_action = QAction("Quit", menu)
@@ -145,7 +153,7 @@ class TrayManager(QSystemTrayIcon):
             self._settings_win.raise_()
             self._settings_win.activateWindow()
         except Exception as e:
-            print(f"[Tray] Failed to open settings: {e}")
+            logger.error(f"Failed to open settings: {e}", exc_info=True)
 
     def _on_settings_changed(self, cfg: dict):
         """Called when settings window changes config."""
@@ -170,7 +178,7 @@ class TrayManager(QSystemTrayIcon):
         try:
             old_thread.stop()
         except Exception as exc:
-            print(f"[Tray] Failed to stop audio capture: {exc}")
+            logger.error(f"Failed to stop audio capture: {exc}", exc_info=True)
 
         new_thread = AudioCaptureThread(self.cfg)
         new_thread.fft_data_ready.connect(self.vis.update_fft)
@@ -620,8 +628,6 @@ class TrayManager(QSystemTrayIcon):
         self.vis.timer.stop()
         if self.audio_thread:
             self.audio_thread.stop()
-        if self.vis.volume_scroller:
-            self.vis.volume_scroller.stop()
         if self.vis.media_click_watcher:
             self.vis.media_click_watcher.stop()
         if self.vis.media_monitor:

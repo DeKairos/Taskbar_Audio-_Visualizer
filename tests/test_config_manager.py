@@ -117,3 +117,74 @@ def test_invalid_config_values_are_normalized():
     assert cfg["freq_max"] == 4000
     assert cfg["enabled"] is False
     assert cfg["media_controls"]["size"] == 36
+
+
+def _isolated_config(monkeypatch, tmp_path):
+    import config_manager
+    path = tmp_path / "config.json"
+    monkeypatch.setattr(config_manager, "CONFIG_PATH", str(path))
+    monkeypatch.setattr(config_manager, "is_startup_enabled", lambda: False)
+    return config_manager, path
+
+
+def test_failed_save_keeps_previous_settings(monkeypatch, tmp_path):
+    config_manager, path = _isolated_config(monkeypatch, tmp_path)
+    config_manager.save_config({"mode": "skyline"})
+
+    def explode(*args, **kwargs):
+        raise OSError("disk full")
+
+    # Simulate a crash partway through writing the new file.
+    monkeypatch.setattr(config_manager.json, "dump", explode)
+    config_manager.save_config({"mode": "wave"})
+
+    assert json.loads(path.read_text(encoding="utf-8")) == {"mode": "skyline"}
+    assert [p.name for p in tmp_path.iterdir()] == ["config.json"]
+
+
+def test_save_retries_while_target_is_briefly_locked(monkeypatch, tmp_path):
+    config_manager, path = _isolated_config(monkeypatch, tmp_path)
+    real_replace = os.replace
+    attempts = []
+
+    def flaky_replace(src, dst):
+        attempts.append(dst)
+        if len(attempts) < 3:
+            raise PermissionError("in use")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(config_manager.os, "replace", flaky_replace)
+    monkeypatch.setattr(config_manager.time, "sleep", lambda s: None)
+    config_manager.save_config({"mode": "mirror"})
+
+    assert len(attempts) == 3
+    assert json.loads(path.read_text(encoding="utf-8")) == {"mode": "mirror"}
+    assert [p.name for p in tmp_path.iterdir()] == ["config.json"]
+
+
+def test_corrupt_config_is_preserved_not_overwritten(monkeypatch, tmp_path):
+    config_manager, path = _isolated_config(monkeypatch, tmp_path)
+    path.write_text('{"mode": "skyline", "bar_co', encoding="utf-8")
+
+    cfg = config_manager.load_config()
+
+    assert cfg["mode"] == "bars"
+    assert not path.exists()
+    backups = list(tmp_path.glob("config.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == '{"mode": "skyline", "bar_co'
+
+
+def test_non_object_config_is_preserved(monkeypatch, tmp_path):
+    config_manager, path = _isolated_config(monkeypatch, tmp_path)
+    path.write_text("[1, 2, 3]", encoding="utf-8")
+
+    assert config_manager.load_config()["mode"] == "bars"
+    assert len(list(tmp_path.glob("config.json.corrupt-*"))) == 1
+
+
+def test_config_with_utf8_bom_loads(monkeypatch, tmp_path):
+    config_manager, path = _isolated_config(monkeypatch, tmp_path)
+    path.write_bytes(b'\xef\xbb\xbf{"mode": "wave"}')
+
+    assert config_manager.load_config()["mode"] == "wave"

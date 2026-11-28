@@ -1,9 +1,10 @@
 """
 Audio Visualizer — transparent overlay on the Windows taskbar.
 Features: glow, click-through, left-side positioning, beat pulse background,
-bars/wave/mirror/dot-matrix modes, auto-hide, themes, album art colors,
-volume control.
+bars/wave/mirror/dot-matrix/skyline modes, auto-hide, themes, album art colors,
+media controls.
 """
+import logging
 import ctypes
 import ctypes.wintypes
 import time
@@ -19,6 +20,9 @@ from PyQt6.QtGui import (
 from color_themes import get_theme, bar_color, artwork_theme, ThemeTransition
 from ui.monitor_manager import MonitorManager
 from core.spectrum import decay_factor
+from app_logging import log_once
+
+logger = logging.getLogger(__name__)
 
 # Win32 constants for click-through
 GWL_EXSTYLE = -20
@@ -113,7 +117,6 @@ class VisualizerWindow(QWidget):
         self._last_tick_time = time.monotonic()
 
         # External modules (set by main.py)
-        self.volume_scroller = None
         self.media_monitor = None
         self.media_click_watcher = None
         self._left_pressed_last = False
@@ -267,7 +270,7 @@ class VisualizerWindow(QWidget):
                 alignment_hint=alignment_hint
             )
         except Exception as e:
-            print(f"[Visualizer] Positioning failed: {e}, using fallback")
+            logger.warning(f"Positioning failed: {e}, using fallback", exc_info=True)
             vis_x, vis_y, vis_w, vis_h = 0, 0, 800, vis_height
 
         self.setGeometry(vis_x, vis_y, vis_w, vis_h)
@@ -281,7 +284,7 @@ class VisualizerWindow(QWidget):
         self._last_vis_w = vis_w
         info = self._monitor_mgr.get_taskbar_info(monitor_index)
         edge_name = {0: "LEFT", 1: "TOP", 2: "RIGHT", 3: "BOTTOM"}.get(info.get("edge", 3), "BOTTOM")
-        print(f"[Visualizer] Taskbar overlay: ({vis_x},{vis_y}) {vis_w}x{vis_h}  edge={edge_name} mode={width_mode} align={alignment_hint} monitor={monitor_index}")
+        logger.info(f"Taskbar overlay: ({vis_x},{vis_y}) {vis_w}x{vis_h}  edge={edge_name} mode={width_mode} align={alignment_hint} monitor={monitor_index}")
 
     def _maybe_reposition(self):
         """Follow taskbar visibility and recover geometry after display/shell changes."""
@@ -347,7 +350,7 @@ class VisualizerWindow(QWidget):
             user32.SetWindowLongW(hwnd, GWL_EXSTYLE, new_style)
             self._click_through_enabled = False
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window._disable_click_through")
 
     def _update_media_buttons_geometry(self):
         """Position media buttons according to config (right/center/left)."""
@@ -404,7 +407,7 @@ class VisualizerWindow(QWidget):
                 btn.setFont(font)
                 btn.move(int(x), int(btn_y))
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window._update_media_buttons_geometry")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -412,7 +415,7 @@ class VisualizerWindow(QWidget):
         try:
             self._update_media_buttons_geometry()
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window.resizeEvent")
 
     def _application_ui_active(self):
         """Leave Settings, combo popups, tray menus and dialogs above the overlay."""
@@ -552,7 +555,7 @@ class VisualizerWindow(QWidget):
                     event.accept()
                     return
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window.mousePressEvent")
 
         # Default: ignore so the window remains click-through
         event.ignore()
@@ -565,7 +568,7 @@ class VisualizerWindow(QWidget):
                 event.accept()
                 return
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window.mouseMoveEvent")
         event.ignore()
 
     def leaveEvent(self, event):
@@ -581,7 +584,7 @@ class VisualizerWindow(QWidget):
                     pass
                 self.update()
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window.leaveEvent")
         super().leaveEvent(event)
 
     # ====================== DATA INPUT ===============================
@@ -800,7 +803,7 @@ class VisualizerWindow(QWidget):
                     cur = tgt
                 self.button_scale[k] = cur
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window._tick")
 
         self.update()
 
@@ -912,7 +915,7 @@ class VisualizerWindow(QWidget):
                 else:
                     self._enable_click_through()
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window._update_media_overlay_state")
 
     def request_media_overlay(self):
         """Request media overlay display from non-Qt threads safely."""
@@ -1227,10 +1230,6 @@ class VisualizerWindow(QWidget):
             wash_alpha = int(55 * morph)
             if wash_alpha > 0:
                 p.fillRect(0, 0, w, h, QColor(br, bg, bb, wash_alpha))
-
-        # Volume overlay (if hovering on visualizer)
-        if self.volume_scroller and self.volume_scroller.show_volume:
-            self._paint_volume_overlay(p, w, h)
 
         # Media info overlay (brief on track change + fade out)
         if (
@@ -1785,7 +1784,7 @@ class VisualizerWindow(QWidget):
                         b.hide()
                     self._enable_click_through()
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window.apply_config")
 
     # ====================== OVERLAYS ==================================
 
@@ -1818,27 +1817,6 @@ class VisualizerWindow(QWidget):
         return {name: QRect(start_x + i * (size + spacing), y, size, size)
                 for i, name in enumerate(("prev", "play", "next"))}
 
-
-    def _paint_volume_overlay(self, p: QPainter, w: int, h: int):
-        """Draw volume percentage on right side of visualizer."""
-        vol_pct = self.volume_scroller.volume_pct
-        
-        # Semi-transparent background box
-        box_w = 45
-        box_h = 32
-        box_x = w - box_w - 4
-        box_y = h - box_h - 4
-        
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QBrush(QColor(0, 0, 0, 140)))
-        p.drawRoundedRect(box_x, box_y, box_w, box_h, 4, 4)
-        
-        # Volume percentage text
-        font = QFont("Segoe UI", 14, QFont.Weight.Bold)
-        p.setFont(font)
-        p.setPen(QPen(QColor(100, 220, 255, 255)))
-        text = f"{vol_pct}%"
-        p.drawText(box_x, box_y, box_w, box_h, Qt.AlignmentFlag.AlignCenter, text)
 
     def _paint_media_overlay(self, p: QPainter, w: int, h: int, alpha: float = 1.0):
         """Draw now-playing intro card that briefly covers bars."""
@@ -2037,7 +2015,7 @@ class VisualizerWindow(QWidget):
             # Keep the overlay visible briefly to provide feedback
             self._media_overlay_started_at = time.monotonic()
         except Exception as e:
-            print(f"[Visualizer] media control {name} failed: {e}")
+            logger.warning(f"media control {name} failed: {e}", exc_info=True)
 
     def _invoke_media_action(self, name: str):
         """Robustly invoke a transport action on the attached MediaMonitor.
@@ -2239,7 +2217,7 @@ class VisualizerWindow(QWidget):
                         pass
                 self.update()
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window.update_hover_state")
 
     def handle_media_click(self, x: int, y: int):
         """Handle a left-click at widget-local coordinates, dispatch to media action.
@@ -2272,5 +2250,5 @@ class VisualizerWindow(QWidget):
                     self._media_overlay_started_at = time.monotonic()
                     return True
         except Exception:
-            pass
+            log_once(logger, "Ignored error in visualizer_window.handle_media_click")
         return False

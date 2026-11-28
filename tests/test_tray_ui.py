@@ -98,10 +98,11 @@ def test_menu_keeps_existing_action_set(make_tray):
     actions = tray.contextMenu().actions()
     texts = [action.text() for action in actions if not action.isSeparator()]
 
-    assert len(texts) == 4, texts
+    assert len(texts) == 5, texts
     assert any("Settings" in text for text in texts)
     assert texts[1] in {"Hide Visualizer", "Show Visualizer"}
     assert "Check for updates" in texts
+    assert "Open logs folder" in texts
     assert texts[-1] == "Quit"
     assert any(action.isSeparator() for action in actions)
 
@@ -126,7 +127,6 @@ def test_settings_quit_stops_capture_before_exiting(make_tray, monkeypatch):
     calls = []
     tray.audio_thread = SimpleNamespace(stop=lambda: calls.append('audio stopped'))
     tray.vis.timer = SimpleNamespace(stop=lambda: calls.append('animation stopped'))
-    tray.vis.volume_scroller = None
     tray.vis.media_click_watcher = None
     tray.vis.media_monitor = SimpleNamespace(stop=lambda: calls.append('media stopped'))
     tray.vis.close = lambda: calls.append('overlay closed')
