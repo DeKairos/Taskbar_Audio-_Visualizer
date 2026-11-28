@@ -11,19 +11,16 @@ https://github.com/user-attachments/assets/6f486681-2147-4c6f-a682-d3c68bd16798
 A 22-second look at the taskbar spectrum, artwork colors, modes, and effects,
 using real app footage.
 
-## Release 1.4.3
+## Release 1.4.4
 
-- A native taskbar surface displays frames drawn off-screen by Qt. The Qt window
-  is not reparented into Explorer, avoiding the earlier freeze workaround.
-- Dynamic Quality preserves the configured bar count and spacing. It reduces
-  glow and particles rather than changing the spectrum layout.
-- Each animation frame is painted once. Redundant positioning and z-order
-  changes are skipped when the taskbar bounds have not changed.
-- Compact previous, play/pause, and next buttons sit on the right of the card.
-  Their native click coordinates are converted using the display's DPI scale.
-- Playback commands target the Windows media session shown on the card, without
-  requiring a click on the taskbar or changing foreground focus.
-- Existing update verification, retry backups, and rollback safeguards remain.
+- The previous, play/pause and next buttons stay on the song card after you
+  change a setting. Previously they disappeared until the app restarted.
+- The app keeps a log in `%LOCALAPPDATA%\AudioVisualizer\logs`. Use the tray
+  menu's **Open logs folder** to find it when reporting a problem.
+- Settings are saved safely: an interrupted save keeps your previous settings,
+  and an unreadable settings file is kept as a backup instead of being lost.
+- Unexpected errors are logged instead of closing the app.
+- Smaller download: the installer is about 44 MB, down from 55 MB.
 
 See [CHANGELOG.md](CHANGELOG.md) for release details.
 
@@ -33,9 +30,9 @@ Download from [GitHub Releases](https://github.com/DeKairos/Taskbar_Audio-_Visua
 
 | Asset | Use |
 | --- | --- |
-| `AudioVisualizer-Setup-1.4.3.exe` | Recommended installer |
-| `AudioVisualizer-Portable-1.4.3.exe` | Standalone portable executable |
-| `AudioVisualizer-Portable-1.4.3.zip` | Portable folder; extract all files together |
+| `AudioVisualizer-Setup-1.4.4.exe` | Recommended installer |
+| `AudioVisualizer-Portable-1.4.4.exe` | Standalone portable executable |
+| `AudioVisualizer-Portable-1.4.4.zip` | Portable folder; extract all files together |
 
 Windows 10 or newer is required. Packaged builds include Python and dependencies.
 Exit any running diagnostic or older portable copy before launching the release.
@@ -104,13 +101,13 @@ environments where the WinRT module is unavailable.
 
 ```powershell
 .\venv_win\Scripts\python.exe -m pytest tests/ -q -p no:cacheprovider --basetemp=build/test-tmp
-.\package_release.ps1 -Version 1.4.3 -Publisher "Audio Visualizer" -AppUrl "https://github.com/DeKairos/Taskbar_Audio-_Visualizer"
+.\package_release.ps1 -Version 1.4.4 -Publisher "Audio Visualizer" -AppUrl "https://github.com/DeKairos/Taskbar_Audio-_Visualizer"
 ```
 
 Updater integration tests need normal Windows user permissions for temporary
 HKCU uninstall keys and fake application processes. Packaging verifies frozen
 imports, resources, modes, and version with `--self-test`.
 
-Push an annotated `v1.4.3` tag to publish the installer, portable ZIP, and standalone
+Push an annotated `v1.4.4` tag to publish the installer, portable ZIP, and standalone
 EXE through the release workflow. Three-part versions and four-part hotfix
 versions are supported. Keep the installer AppId unchanged for in-place upgrades.

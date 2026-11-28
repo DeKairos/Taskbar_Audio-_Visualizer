@@ -42,6 +42,17 @@ After installing a build with these changes, close any older running copy and
 launch the updated app. Updating project files does not change an already
 running executable.
 
+## Updating to 1.4.4
+
+This release keeps the song-card buttons visible after you change a setting,
+saves settings safely, and adds a log you can open from the tray menu with
+**Open logs folder**. Use **Check for updates** in the tray menu, or install
+from the release page. Your existing settings remain in place.
+
+If your settings file was ever damaged, 1.4.4 keeps it next to the original as
+`.audio_visualizer.json.corrupt-<time>` and starts with defaults, so you can
+recover values from it by hand.
+
 ## Updating to 1.4.3
 
 This release fixes changing bar density, compact button placement, focus-dependent

@@ -1,5 +1,5 @@
 Param(
-    [string]$Version = "1.4.3",
+    [string]$Version = "1.4.4",
     [string]$Publisher = "Audio Visualizer",
     [string]$AppUrl = "https://example.com"
 )
